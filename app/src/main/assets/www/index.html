@@ -116,9 +116,7 @@
       box-shadow:
         0 0 0 2px rgba(56, 189, 248, 0.28),
         0 0 0 6px rgba(8, 20, 38, 0.92),
-        0 0 0 7px rgba(255, 217, 125, 0.68),
-        0 26px 80px rgba(1, 6, 16, 0.9),
-        0 0 42px rgba(56, 189, 248, 0.24);
+        0 0 0 7px rgba(255, 217, 125, 0.68);
     }
 
     .frame-svg-corner {
@@ -557,8 +555,8 @@
     // 1. APPLICATION STATE
     // =========================================================================
     const MAX_PAGES = 1000;
-    const WINDOW_RADIUS = 6; // Pre-render aktif ±6 halaman di sekitar layar agar geser halaman mulus tanpa kedip loading
-    const UNMOUNT_RADIUS = 12; // Hysteresis: baru lepaskan dari RAM jika lebih dari 12 halaman dari posisi baca
+    const WINDOW_RADIUS = 3; // Pre-render aktif ±6 halaman di sekitar layar agar geser halaman mulus tanpa kedip loading
+    const UNMOUNT_RADIUS = 6; // Hysteresis: baru lepaskan dari RAM jika lebih dari 12 halaman dari posisi baca
     const state = {
       pages: [],      // [{ kind: 'blob'|'pdf', blob?, pageNum?, aspectRatio, url, slotEl, imgEl, loading, rendered }]
       segments: [],   // alias length untuk indikator halaman
@@ -885,7 +883,7 @@
           p.url = url;
           await displayImageUrl(p, url, sessionId, true);
         } else if (p.kind === 'nativePdf' && p.uri) {
-          const reqW = Math.min(1920, Math.max(1080, Math.round((window.innerWidth || 400) * Math.min(3, window.devicePixelRatio || 2.5))));
+          const reqW = Math.min(1280, Math.max(960, Math.round((window.innerWidth || 400) * Math.min(2.5, window.devicePixelRatio || 2))));
           const pageUrl = `https://appassets.androidplatform.net/native-pdf-page?uri=${encodeURIComponent(p.uri)}&page=${p.pageNum - 1}&w=${reqW}`;
           const res = await fetch(pageUrl);
           if (!res.ok) throw new Error(`Gagal merender halaman PDF ${p.pageNum}`);
@@ -976,7 +974,7 @@
 
         const img = document.createElement('img');
         img.alt = '';
-        img.decoding = 'sync';
+        img.decoding = 'auto';
         img.className = 'block w-full h-full object-contain select-none pointer-events-none opacity-0 invisible';
 
         slot.appendChild(placeholder);
