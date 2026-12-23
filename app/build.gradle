@@ -1,0 +1,59 @@
+plugins {
+    id 'com.android.application'
+}
+
+def autoVersionCode = System.getenv("GITHUB_RUN_NUMBER") ? System.getenv("GITHUB_RUN_NUMBER").toInteger() : 3
+def autoVersionName = System.getenv("GITHUB_RUN_NUMBER") ? "1.0.${System.getenv("GITHUB_RUN_NUMBER")}" : "1.0.2"
+
+android {
+    namespace 'com.fagra.reader'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.fagra.reader.v2"
+        minSdk 24
+        targetSdk 35
+        versionCode autoVersionCode
+        versionName autoVersionName
+    }
+
+    signingConfigs {
+        fixed {
+            def ksFile = file("${rootDir}/fagra-fixed.keystore")
+            if (ksFile.exists() && System.getenv("KEYSTORE_PASSWORD")) {
+                storeFile ksFile
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+                enableV1Signing true
+                enableV2Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+            def ksFile = file("${rootDir}/fagra-fixed.keystore")
+            if (ksFile.exists() && System.getenv("KEYSTORE_PASSWORD")) {
+                signingConfig signingConfigs.fixed
+            }
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.activity:activity:1.9.3'
+}
