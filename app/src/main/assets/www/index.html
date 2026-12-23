@@ -170,7 +170,7 @@
 
     /* Subtle outer gallery vignette frame on viewport */
     .viewport-frame {
-      box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.12), inset 0 0 54px rgba(2, 10, 24, 0.65);
+      box-shadow: inset 0 0 0 1px rgba(125, 211, 252, 0.16);
     }
 
     @keyframes gentleFloat {
@@ -960,14 +960,15 @@
 
       state.pages.forEach((p, idx) => {
         const slot = document.createElement('div');
-        slot.className = 'relative w-full bg-[#091526] overflow-hidden';
-        slot.style.backgroundColor = '#091526';
+        const isPdfSlot = p.kind === 'nativePdf' || p.kind === 'pdf';
+        slot.className = 'relative w-full';
+        slot.style.backgroundColor = isPdfSlot ? '#ffffff' : '#091526';
         slot.style.aspectRatio = `${p.aspectRatio || 0.72}`;
         slot.dataset.pageIdx = String(idx);
 
         // Subtle placeholder while loading (prevents broken-image icon & alt text flash)
         const placeholder = document.createElement('div');
-        placeholder.className = 'absolute inset-0 flex flex-col items-center justify-center gap-2 text-sky-300/45 select-none pointer-events-none';
+        placeholder.className = isPdfSlot ? 'absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-400 select-none pointer-events-none' : 'absolute inset-0 flex flex-col items-center justify-center gap-2 text-sky-300/45 select-none pointer-events-none';
         placeholder.innerHTML = `
           <div class="w-5 h-5 rounded-full border-2 border-sky-400/25 border-t-[#ffd97d]/80 animate-spin"></div>
           <span class="text-[11px] font-mono tracking-wide text-sky-200/45">Halaman ${idx + 1}</span>
@@ -975,8 +976,8 @@
 
         const img = document.createElement('img');
         img.alt = '';
-        img.decoding = 'async';
-        img.className = 'block w-full h-full object-contain select-none pointer-events-none opacity-0 invisible transition-opacity duration-200';
+        img.decoding = 'sync';
+        img.className = 'block w-full h-full object-contain select-none pointer-events-none opacity-0 invisible';
 
         slot.appendChild(placeholder);
         slot.appendChild(img);
