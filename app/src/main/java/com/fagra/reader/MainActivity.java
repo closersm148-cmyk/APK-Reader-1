@@ -12,6 +12,7 @@ import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.util.LruCache;
@@ -174,6 +175,8 @@ public class MainActivity extends AppCompatActivity {
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
         settings.setDisplayZoomControls(false);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
 
         webView.addJavascriptInterface(new FaGraBridge(), "FaGraNative");
 
@@ -329,7 +332,7 @@ public class MainActivity extends AppCompatActivity {
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
 
                 ByteArrayOutputStream baos = new ByteArrayOutputStream(bw * bh / 8);
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 95, baos);
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 92, baos);
                 jpegBytes = baos.toByteArray();
             } finally {
                 if (page != null) {
@@ -352,41 +355,30 @@ public class MainActivity extends AppCompatActivity {
         activePrefetchCenter = centerIdx;
         activePrefetchWidth = reqW;
         prefetchExecutor.execute(() -> {
+            // Prioritas terendah agar tidak pernah mengganggu frame rate scroll & zoom
+            try {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_LOWEST);
+            } catch (Exception ignored) {}
             if (!uriStr.equals(activePrefetchUri) || centerIdx != activePrefetchCenter) return;
             int total = cachedPdfPageCount;
             if (total <= 0) return;
 
-            // Fase 1: Prioritas instan di sekitar halaman yang sedang dibuka (±3 halaman)
-            int[] nearOffsets = new int[]{1, 2, -1, 3, -2, 4};
-            for (int off : nearOffsets) {
+            int maxCacheBytes = (int) (pdfPageCache.maxSize() * 0.75);
+            int[] offsets = new int[]{1, 2, -1, 3, -2, 4, 5, 6};
+            for (int off : offsets) {
                 if (!uriStr.equals(activePrefetchUri) || centerIdx != activePrefetchCenter) return;
+                if (pdfPageCache.size() >= maxCacheBytes) break;
                 int target = centerIdx + off;
                 if (target < 0 || target >= total) continue;
                 String key = makePageCacheKey(uriStr, target, reqW);
                 if (pdfPageCache.get(key) != null) continue;
                 try {
                     renderPdfPageToJpeg(uriStr, target, reqW);
+                    Thread.sleep(60); // Beri ruang CPU/GC untuk UI & gestur zoom
+                } catch (InterruptedException ie) {
+                    return;
                 } catch (Exception ignored) {
                     return;
-                }
-            }
-
-            // Fase 2: Lanjut muat halaman berikutnya di background (PDF tipis bisa langsung full, PDF tebal dibatasi agar RAM aman)
-            int maxPrefetch = Math.min(total, 60);
-            int prefetched = 0;
-            int maxCacheBytes = (int) (pdfPageCache.maxSize() * 0.85);
-            for (int step = 5; step < total && prefetched < maxPrefetch; step++) {
-                if (!uriStr.equals(activePrefetchUri) || centerIdx != activePrefetchCenter) return;
-                if (pdfPageCache.size() >= maxCacheBytes) break;
-                int target = centerIdx + step;
-                if (target >= total) break;
-                String key = makePageCacheKey(uriStr, target, reqW);
-                if (pdfPageCache.get(key) != null) continue;
-                try {
-                    renderPdfPageToJpeg(uriStr, target, reqW);
-                    prefetched++;
-                } catch (Exception ignored) {
-                    break;
                 }
             }
         });
